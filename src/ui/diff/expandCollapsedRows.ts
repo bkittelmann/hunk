@@ -1,3 +1,4 @@
+import { sanitizeTerminalLine } from "../../lib/terminalText";
 import { expandDiffTabs } from "./codeColumns";
 import type {
   CollapsedGapPosition,
@@ -79,8 +80,14 @@ function sliceLines(sourceText: string) {
   return trimmed.length === 0 ? [] : trimmed.split("\n");
 }
 
+function sanitizeSpans(spans: RenderSpan[]): RenderSpan[] {
+  return spans
+    .map((span) => ({ ...span, text: sanitizeTerminalLine(span.text) }))
+    .filter((span) => span.text.length > 0);
+}
+
 function spansFor(line: string | undefined): RenderSpan[] {
-  const text = expandDiffTabs(line ?? "");
+  const text = expandDiffTabs(sanitizeTerminalLine(line ?? ""));
   return text.length > 0 ? [{ text }] : [];
 }
 
@@ -216,7 +223,9 @@ export function expandCollapsedRows(
       }
 
       const text = sourceLines[sourceLineNumber];
-      const spans = sourceLineSpans?.(text, sourceLineNumber) ?? spansFor(text);
+      const spans = sourceLineSpans
+        ? sanitizeSpans(sourceLineSpans(text, sourceLineNumber))
+        : spansFor(text);
 
       result.push(
         layout === "split"
