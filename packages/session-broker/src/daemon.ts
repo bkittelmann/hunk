@@ -233,7 +233,18 @@ export class SessionBrokerDaemon<
           return;
         }
 
-        this.broker.markSessionSeen(parsed.sessionId);
+        // A heartbeat for a session the broker no longer tracks means it was stale-pruned while the
+        // socket stayed open (classically after the machine slept past the stale TTL). Close the
+        // connection so the live client reconnects and re-registers instead of heartbeating forever
+        // into a session that will never reappear.
+        if (!this.broker.markSessionSeen(parsed.sessionId)) {
+          connection.close?.(
+            INCOMPATIBLE_PAYLOAD_CLOSE_CODE,
+            "Session not registered with broker.",
+          );
+          return;
+        }
+
         this.noteActivity();
         break;
       }

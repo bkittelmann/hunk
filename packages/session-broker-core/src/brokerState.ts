@@ -259,16 +259,22 @@ export class SessionBrokerState<
     return "updated";
   }
 
-  markSessionSeen(sessionId: string) {
+  /**
+   * Refresh a session's last-seen timestamp. Returns false when the session is unknown so the
+   * caller can ask the client to re-register instead of silently dropping a live heartbeat (for
+   * example after the session was stale-pruned across a laptop sleep while its socket stayed open).
+   */
+  markSessionSeen(sessionId: string): boolean {
     const entry = this.sessions.get(sessionId);
     if (!entry) {
-      return;
+      return false;
     }
 
     this.sessions.set(sessionId, {
       ...entry,
       lastSeenAt: new Date().toISOString(),
     });
+    return true;
   }
 
   unregisterSocket(socket: DaemonSessionSocket) {

@@ -295,6 +295,60 @@ describe("session broker daemon", () => {
     daemon.shutdown();
   });
 
+  test("closes heartbeats for unknown sessions so the client reconnects and re-registers", () => {
+    const daemon = createSessionBrokerDaemon({
+      broker: createBroker(),
+      capabilities: { version: 1 },
+    });
+    const session = createConnection();
+    const { connection } = session;
+
+    // A heartbeat without a prior register models a session that was stale-pruned across a sleep
+    // while its socket stayed open. The daemon should close it rather than swallow the heartbeat.
+    daemon.handleConnectionMessage(
+      connection,
+      JSON.stringify({
+        type: "heartbeat",
+        sessionId: "missing-session",
+      }),
+    );
+
+    expect(session.closed).toEqual({
+      code: 1008,
+      reason: "Session not registered with broker.",
+    });
+    daemon.shutdown();
+  });
+
+  test("keeps heartbeats for known sessions connected", () => {
+    const daemon = createSessionBrokerDaemon({
+      broker: createBroker(),
+      capabilities: { version: 1 },
+    });
+    const session = createConnection();
+    const { connection } = session;
+
+    daemon.handleConnectionMessage(
+      connection,
+      JSON.stringify({
+        type: "register",
+        registration: createRegistration(),
+        snapshot: createSnapshot(),
+      }),
+    );
+
+    daemon.handleConnectionMessage(
+      connection,
+      JSON.stringify({
+        type: "heartbeat",
+        sessionId: "session-1",
+      }),
+    );
+
+    expect(session.closed).toBeNull();
+    daemon.shutdown();
+  });
+
   test("requests shutdown after the idle timeout when no sessions remain", async () => {
     const daemon = createSessionBrokerDaemon({
       broker: createBroker(),

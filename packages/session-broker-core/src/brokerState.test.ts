@@ -489,7 +489,7 @@ describe("session broker state", () => {
       }),
     ).toBe(0);
 
-    state.markSessionSeen("session-1");
+    expect(state.markSessionSeen("session-1")).toBe(true);
 
     expect(
       state.pruneStaleSessions({
@@ -498,5 +498,13 @@ describe("session broker state", () => {
       }),
     ).toBe(0);
     expect(state.listSessions()).toHaveLength(1);
+  });
+
+  test("markSessionSeen reports when the session is unknown", () => {
+    const state = createState();
+
+    // A pruned session that still heartbeats over a stale socket must be detectable so the daemon
+    // can prompt the client to reconnect instead of silently dropping the heartbeat.
+    expect(state.markSessionSeen("missing-session")).toBe(false);
   });
 });

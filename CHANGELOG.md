@@ -10,6 +10,7 @@ All notable user-visible changes to Hunk are documented in this file.
 
 ### Fixed
 
+- Fixed live sessions disappearing from `hunk session list` after the machine sleeps: a heartbeat for a session the daemon already stale-pruned now closes the socket so the still-running window reconnects and re-registers instead of staying invisible until the tab is relaunched.
 - Capped inline context expansion source reads so huge files cannot freeze or exhaust memory when expanding unchanged lines.
 
 ## [0.14.0-beta.1] - 2026-05-24

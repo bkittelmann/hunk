@@ -52,7 +52,7 @@ export interface SessionBrokerController<
     snapshotInput: unknown,
   ): boolean;
   updateSnapshot(sessionId: string, snapshotInput: unknown): UpdateSnapshotResult;
-  markSessionSeen(sessionId: string): void;
+  markSessionSeen(sessionId: string): boolean;
   unregisterConnection(connection: SessionBrokerPeer): void;
   pruneStaleSessions(options: { ttlMs: number; now?: number }): number;
   dispatchCommand(options: {
@@ -155,7 +155,7 @@ export class SessionBroker<
   }
 
   markSessionSeen(sessionId: string) {
-    this.state.markSessionSeen(sessionId);
+    return this.state.markSessionSeen(sessionId);
   }
 
   unregisterConnection(connection: SessionBrokerPeer) {
